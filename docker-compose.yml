@@ -1,0 +1,60 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: banking-frontend
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+    networks:
+      - public_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: banking-backend
+    ports:
+      - "8000:8000"
+    environment:
+
+      APP_NAME: "Banking AI Agent"
+      APP_VERSION: "1.0.0"
+      DEBUG: "False"
+
+      OLLAMA_BASE_URL: "https://ccjzj-8-228-16-218.run.pinggy-free.link"
+      OLLAMA_MODEL: "gpt-oss:20b"
+      OLLAMA_TIMEOUT: "120"
+
+      INTENT_SERVICE_HOST: "intent-service"
+      INTENT_SERVICE_PORT: "50051"
+      INTENT_SERVICE_TIMEOUT: "20"
+      INTENT_CONFIDENCE_THRESHOLD: "0.30"
+    depends_on:
+      - intent-service
+    networks:
+      - public_net
+      - internal_net
+
+  intent-service:
+    build:
+      context: ./intent_service
+      dockerfile: Dockerfile
+    container_name: intent-service
+    ports:
+      - "50051:50051"
+    environment:
+      GRPC_PORT: "50051"
+      INTENT_API_URL: "kbngl-34-125-14-78.run.pinggy-free.link:43499"
+      INTENT_API_TIMEOUT: "20"
+      INTENT_CONFIDENCE_THRESHOLD: "0.30"
+    networks:
+      - internal_net
+
+networks:
+  public_net:
+    name: banking_public_net
+  internal_net:
+    name: banking_internal_net
